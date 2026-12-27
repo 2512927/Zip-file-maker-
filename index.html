@@ -1,1 +1,281 @@
+import os, zipfile, textwrap, json, re
+base = "/mnt/data/pro-zip-maker"
+os.makedirs(base, exist_ok=True)
 
+html = r'''<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Online ZIP File Maker – Create & Compress ZIP Files Easily</title>
+<meta name="description" content="Create ZIP files online for free. Add multiple files or folders, choose compression level, organize files and download your ZIP archive securely in your browser.">
+<meta name="keywords" content="ZIP file maker, create ZIP online, online ZIP creator, compress files online, ZIP file converter, free ZIP tool, ZIP maker for mobile">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#6547f5">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free Online ZIP File Maker">
+<meta property="og:description" content="Create ZIP archives from multiple files or folders with this free, mobile-friendly online ZIP maker.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebApplication",
+  "name":"Free Online ZIP File Maker",
+  "applicationCategory":"UtilitiesApplication",
+  "operatingSystem":"Any",
+  "browserRequirements":"Requires a modern browser and an internet connection to load the ZIP library.",
+  "description":"A browser-based tool to create ZIP archives from multiple files and folders."
+}
+</script>
+<style>
+:root{--ink:#172033;--muted:#68748d;--purple:#6547f5;--purple2:#8b4df5;--pink:#ed4e9b;--cyan:#19b9c8;--line:#e8eaf2;--surface:#fff;--bg:#f5f6ff;--good:#14845d;--shadow:0 18px 55px rgba(45,47,100,.10)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(circle at 10% 5%,#eeeaff 0,transparent 34%),radial-gradient(circle at 92% 28%,#e7faff 0,transparent 32%),linear-gradient(135deg,#f8f7ff,#f0fbff 58%,#fff6fb);min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.wrap{width:min(1040px,calc(100% - 32px));margin:auto;padding:35px 0 55px}
+.hero{text-align:center;margin:0 auto 26px;max-width:760px}
+.brandmark{display:grid;place-items:center;margin:0 auto 13px;width:62px;height:62px;border-radius:20px;background:linear-gradient(140deg,var(--purple),var(--pink));color:#fff;font-size:29px;box-shadow:0 12px 28px #7654ed45}
+h1{font-size:clamp(29px,5vw,45px);letter-spacing:-1.3px;line-height:1.12;margin:0 0 11px}
+.gradient{background:linear-gradient(90deg,#6547ed,#d94dba);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:15px;line-height:1.75;color:var(--muted);margin:0 auto;max-width:700px}
+.app{background:#ffffffed;border:1px solid #fff;border-radius:25px;padding:clamp(17px,3.6vw,32px);box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.drop{border:2px dashed #c9c1fb;border-radius:19px;background:linear-gradient(130deg,#faf8ff,#f2fcff);padding:31px 15px;text-align:center;transition:.2s}
+.drop.drag{border-color:var(--purple);background:#f0edff;transform:scale(1.003)}
+.drop-icon{font-size:37px;line-height:1.2}
+.drop h2{font-size:19px;margin:9px 0 5px}
+.drop p{font-size:13px;color:var(--muted);margin:0 0 16px}
+.btn{border:0;border-radius:11px;padding:11px 16px;font-size:13px;font-weight:750;transition:transform .18s,filter .18s,box-shadow .18s}
+.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #aa9aff;outline-offset:2px}
+.primary{color:white;background:linear-gradient(100deg,var(--purple),var(--purple2));box-shadow:0 7px 17px #7655e941}
+.soft{color:#6146dc;background:#f1efff}
+.pink{color:#d83d78;background:#fff0f5}
+.darksoft{color:#46516b;background:#f0f3f9}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:19px 0 12px}
+.filecount{font-size:13px;font-weight:700;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.filetools{display:flex;gap:9px;align-items:center;margin:12px 0}
+.search{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:13px}
+.filelist{display:grid;gap:8px;max-height:290px;overflow:auto}
+.empty{border:1px solid var(--line);border-radius:13px;padding:18px;text-align:center;color:#8791a6;font-size:13px}
+.file{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;padding:10px 11px;background:#fff;min-width:0}
+.fileicon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#f2efff;font-size:18px;flex:none}
+.fileinfo{flex:1;min-width:0}
+.filename{font-size:13px;font-weight:700;overflow-wrap:anywhere;line-height:1.4}
+.filesub{font-size:11px;color:var(--muted);margin-top:3px}
+.remove{border:0;background:transparent;color:#a1a9b8;font-size:21px;padding:3px 7px;border-radius:8px}
+.remove:hover{background:#fff0f4;color:#d83d78}
+.settings{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:15px;background:#fcfcff}
+.settings-title{font-size:14px;font-weight:800;margin:0 0 12px}
+.settinggrid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px}
+.field label{display:block;font-size:12px;font-weight:750;margin:0 0 7px;color:#4c5871}
+.field input,.field select{width:100%;border:1px solid #e2e5ef;border-radius:10px;background:#fff;padding:10px 11px;color:var(--ink);font-size:13px;min-width:0}
+.checkline{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:#56627a}
+.checkline input{accent-color:var(--purple);width:16px;height:16px}
+.create{width:100%;padding:15px;font-size:15px;border-radius:13px;margin-top:17px}
+.create:disabled{opacity:.65;cursor:wait;transform:none}
+.progress{height:8px;border-radius:20px;background:#eeeafd;overflow:hidden;margin-top:13px;display:none}
+.bar{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--pink));transition:width .14s}
+.status{text-align:center;font-size:12px;color:var(--muted);min-height:20px;margin-top:10px}
+.status.success{color:var(--good);font-weight:700}
+.featuregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 30px}
+.feature{background:#ffffffd9;border:1px solid #fff;border-radius:15px;padding:15px 10px;text-align:center}
+.feature .emoji{font-size:21px}.feature b{display:block;font-size:13px;margin:5px 0}.feature span{font-size:11px;color:var(--muted);line-height:1.5}
+.article{background:#fff;border:1px solid #fff;border-radius:21px;padding:clamp(19px,4vw,30px);box-shadow:0 10px 35px rgba(45,47,100,.05);line-height:1.8}
+.article h2{font-size:23px;line-height:1.35;margin:0 0 12px;color:#202941}
+.article h3{font-size:17px;margin:22px 0 5px;color:#29344d}
+.article p,.article li{font-size:14px;color:#536078}
+.article ul,.article ol{padding-left:22px}
+.faq{margin-top:22px}
+.faq details{border-top:1px solid var(--line);padding:13px 0}
+.faq summary{font-size:14px;font-weight:750;cursor:pointer}
+.faq p{margin:8px 0 0}
+footer{text-align:center;color:#8a93a5;font-size:12px;padding:24px 0 0}
+@media(max-width:700px){.settinggrid{grid-template-columns:1fr 1fr}.settinggrid .field:first-child{grid-column:1/-1}}
+@media(max-width:520px){.wrap{width:min(100% - 22px,1040px);padding-top:24px}.app{border-radius:19px}.drop{padding:26px 10px}.topline{align-items:flex-start}.actions{width:100%}.actions .btn{flex:1;padding:10px 8px}.settinggrid{grid-template-columns:1fr}.settinggrid .field:first-child{grid-column:auto}.featuregrid{grid-template-columns:1fr}.feature{display:flex;align-items:center;text-align:left;gap:11px;padding:12px}.feature .emoji{width:30px}.feature b{margin:0 0 2px}.feature span{display:block}.article h2{font-size:20px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+  <div class="brandmark" aria-hidden="true">▣</div>
+  <h1>Free <span class="gradient">ZIP File Maker</span></h1>
+  <p>कई फाइलों या पूरे फोल्डर को एक ZIP आर्काइव में बदलें। फाइलें चुनें, सेटिंग्स तय करें और अपनी ZIP फाइल तुरंत डाउनलोड करें। आसान इंटरफेस, उपयोगी विकल्प और मोबाइल-फ्रेंडली अनुभव।</p>
+</header>
+
+<section class="app" aria-label="ZIP File Maker Tool">
+  <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="फाइलें चुनें या यहां ड्रॉप करें">
+    <div class="drop-icon">📂</div>
+    <h2>फाइलें यहाँ ड्रॉप करें</h2>
+    <p>या अपने डिवाइस से फाइलें चुनें — एक साथ कई फाइलें भी जोड़ सकते हैं</p>
+    <button class="btn primary" id="chooseBtn" type="button">＋ Select Files</button>
+    <input id="fileInput" type="file" multiple hidden>
+    <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+  </div>
+
+  <div class="topline">
+    <div class="filecount" id="count">अभी कोई फाइल नहीं चुनी गई</div>
+    <div class="actions">
+      <button class="btn soft" id="folderBtn" type="button">＋ Add Folder</button>
+      <button class="btn darksoft" id="dedupeBtn" type="button">Remove Duplicates</button>
+      <button class="btn pink" id="clearBtn" type="button">Clear All</button>
+    </div>
+  </div>
+
+  <div class="filetools">
+    <input class="search" id="searchFiles" type="search" placeholder="🔎 फाइलों में खोजें..." aria-label="फाइलों में खोजें">
+    <button class="btn darksoft" id="sortBtn" type="button">Sort A–Z ↕</button>
+  </div>
+  <div class="filelist" id="fileList" aria-live="polite"><div class="empty">आपकी चुनी हुई फाइलें यहाँ दिखाई देंगी।</div></div>
+
+  <div class="settings">
+    <p class="settings-title">⚙️ ZIP Settings</p>
+    <div class="settinggrid">
+      <div class="field"><label for="zipName">ZIP File Name</label><input id="zipName" type="text" value="my-files" maxlength="80" placeholder="my-files"></div>
+      <div class="field"><label for="compression">Compression Level</label><select id="compression"><option value="1">Fast (कम compression)</option><option value="6" selected>Balanced (Recommended)</option><option value="9">Maximum (धीमा, छोटा ZIP)</option></select></div>
+      <div class="field"><label for="order">File Organization</label><select id="order"><option value="keep">Keep original paths</option><option value="flat">Put all files in root</option></select></div>
+    </div>
+    <label class="checkline"><input type="checkbox" id="skipEmpty"> खाली फाइलें शामिल न करें</label>
+  </div>
+
+  <button class="btn primary create" id="makeBtn" type="button">⚡ Create &amp; Download ZIP</button>
+  <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
+  <div class="status" id="status" role="status" aria-live="polite">फाइलें जोड़ें और ZIP बनाना शुरू करें।</div>
+</section>
+
+<section class="featuregrid" aria-label="ZIP Maker features">
+  <div class="feature"><div class="emoji">🔒</div><div><b>Private File Processing</b><span>फाइलें इस टूल से किसी सर्वर पर अपलोड नहीं होतीं।</span></div></div>
+  <div class="feature"><div class="emoji">📱</div><div><b>Mobile Friendly</b><span>फोन, टैबलेट और कंप्यूटर पर उपयोग में आसान।</span></div></div>
+  <div class="feature"><div class="emoji">🚀</div><div><b>Useful ZIP Options</b><span>Compression, search, sorting और duplicate cleanup।</span></div></div>
+</section>
+
+<article class="article">
+  <h2>Online ZIP File Maker: फाइलों को ZIP में बदलने का आसान तरीका</h2>
+  <p>आज के डिजिटल समय में हम रोज़ाना फोटो, PDF, Word डॉक्यूमेंट, वीडियो और कई तरह की फाइलों के साथ काम करते हैं। जब इन फाइलों को ईमेल से भेजना हो, किसी के साथ शेयर करना हो या अपने कंप्यूटर और मोबाइल में व्यवस्थित रखना हो, तब एक-एक फाइल भेजना काफी असुविधाजनक हो सकता है। ऐसे में ZIP फाइल उपयोगी साबित होती है। ZIP एक लोकप्रिय archive format है, जिसमें कई फाइलों और फोल्डरों को एक ही फाइल के अंदर रखा जा सकता है। हमारा <strong>Free Online ZIP File Maker</strong> इसी काम को आसान बनाने के लिए बनाया गया है।</p>
+
+  <h3>ZIP File क्या होती है और इसका उपयोग क्यों करें?</h3>
+  <p>ZIP फाइल एक ऐसा पैकेज है जिसमें एक या एक से अधिक फाइलें रखी जा सकती हैं। इससे फाइलों को एक साथ डाउनलोड, शेयर और स्टोर करना आसान हो जाता है। उदाहरण के लिए, अगर आपके पास किसी प्रोजेक्ट की दस PDF और पांच इमेज हैं, तो आप उन्हें अलग-अलग भेजने के बजाय एक ZIP archive में रख सकते हैं। ZIP बनाने पर कई प्रकार की फाइलों का आकार कम भी हो सकता है, हालांकि वास्तविक बचत फाइल के प्रकार पर निर्भर करती है। पहले से compressed फोटो, MP4 वीडियो या कुछ PDF में आकार बहुत कम नहीं भी हो सकता।</p>
+
+  <h3>इस Online ZIP Creator का इस्तेमाल कैसे करें?</h3>
+  <p>इस टूल को इस्तेमाल करने के लिए किसी जटिल प्रक्रिया की जरूरत नहीं है। सबसे पहले <strong>Select Files</strong> बटन दबाकर अपने डिवाइस से एक या कई फाइलें चुनें। अगर पूरा फोल्डर जोड़ना है, तो <strong>Add Folder</strong> विकल्प का उपयोग करें। चुनी गई फाइलें सूची में दिखाई देंगी, जहाँ आप उनका नाम और आकार देख सकते हैं। किसी फाइल को हटाने के लिए उसके सामने दिए गए × बटन पर क्लिक करें। अगर एक जैसी फाइलें गलती से कई बार जुड़ गई हैं, तो Remove Duplicates विकल्प मदद कर सकता है।</p>
+  <p>इसके बाद ZIP File Name बॉक्स में अपनी पसंद का नाम लिखें। Compression Level में Fast, Balanced या Maximum चुन सकते हैं। Fast विकल्प जल्दी ZIP बनाने के लिए उपयोगी है, जबकि Maximum अधिक compression की कोशिश करता है और इसमें समय ज्यादा लग सकता है। Balanced रोज़मर्रा के उपयोग के लिए अच्छा विकल्प है। File Organization से आप फोल्डर के मूल रास्ते बनाए रख सकते हैं या सभी फाइलों को ZIP के मुख्य स्तर पर रख सकते हैं। सेटिंग पूरी होने पर <strong>Create &amp; Download ZIP</strong> दबाएं। प्रक्रिया पूरी होने पर ZIP फाइल डाउनलोड हो जाएगी।</p>
+
+  <h3>क्या ZIP Maker मोबाइल और कंप्यूटर पर काम करता है?</h3>
+  <p>इस ZIP File Maker का लेआउट मोबाइल, टैबलेट और डेस्कटॉप स्क्रीन के अनुसार अपने आप व्यवस्थित होता है। इसलिए आप Android फोन, iPhone, लैपटॉप या कंप्यूटर के आधुनिक ब्राउज़र में इसका उपयोग कर सकते हैं। मोबाइल पर फाइल चुनने के लिए फोन का file picker खुलेगा। कंप्यूटर पर आप कई फाइलें चुन सकते हैं और समर्थित ब्राउज़र में drag-and-drop सुविधा भी इस्तेमाल कर सकते हैं। बेहतर अनुभव के लिए अपने ब्राउज़र को अपडेट रखें और ZIP बनाते समय पेज खुला रहने दें।</p>
+
+  <h3>फाइलों की सुरक्षा और प्राइवेसी</h3>
+  <p>इस टूल में ZIP archive आपके ब्राउज़र के अंदर तैयार किया जाता है। चुनी गई फाइलें इस पेज द्वारा किसी सर्वर पर अपलोड नहीं की जातीं। ZIP बनाने के लिए JSZip नाम की JavaScript लाइब्रेरी का उपयोग होता है, जो पेज में लोड होती है। इसलिए किसी संवेदनशील फाइल के साथ काम करते समय हमेशा अपने डिवाइस और ब्राउज़र की सुरक्षा का ध्यान रखें। यह टूल फाइलों को पासवर्ड से सुरक्षित करने का दावा नहीं करता; यदि आपको encrypted ZIP चाहिए, तो भरोसेमंद password-protected archive software का उपयोग करें।</p>
+
+  <h3>बेहतर परिणाम पाने के लिए कुछ सुझाव</h3>
+  <p>ZIP बनाने से पहले फाइलों के नाम जांच लें और गैर-जरूरी फाइलें हटा दें। बहुत बड़ी फाइलों या बहुत बड़े फोल्डर के साथ काम करते समय डिवाइस की उपलब्ध मेमोरी और ब्राउज़र की क्षमता महत्वपूर्ण होती है। यदि प्रक्रिया पूरी न हो, तो कम फाइलों के साथ दोबारा कोशिश करें या कंप्यूटर का उपयोग करें। ध्यान रखें कि ZIP बनाना और फाइलों को इंटरनेट पर भेजना दो अलग काम हैं; ZIP बनने के बाद आप उसे अपनी जरूरत के अनुसार शेयर कर सकते हैं।</p>
+
+  <p><strong>निष्कर्ष:</strong> अगर आपको कई फाइलों को एक पैकेज में रखना है, तो Online ZIP File Maker एक सरल विकल्प है। फाइलें चुनें, अपनी जरूरत के अनुसार compression सेट करें और ZIP डाउनलोड करें। बिना अतिरिक्त सॉफ्टवेयर इंस्टॉल किए, सीधे ब्राउज़र में ZIP archive बनाने का यह आसान तरीका रोज़मर्रा के काम को व्यवस्थित करने में मदद कर सकता है।</p>
+
+  <section class="faq">
+    <h2>अक्सर पूछे जाने वाले सवाल (FAQ)</h2>
+    <details><summary>क्या यह ZIP File Maker मुफ्त है?</summary><p>हाँ, इस पेज पर ZIP बनाने के लिए कोई भुगतान या अकाउंट बनाने की जरूरत नहीं है।</p></details>
+    <details><summary>क्या मैं एक साथ कई फाइलें जोड़ सकता हूँ?</summary><p>हाँ, Select Files से एक साथ कई फाइलें और Add Folder से पूरा फोल्डर जोड़ा जा सकता है।</p></details>
+    <details><summary>क्या मेरी फाइलें ऑनलाइन अपलोड होती हैं?</summary><p>नहीं। इस टूल का ZIP निर्माण ब्राउज़र में होता है; यह पेज चुनी गई फाइलों को अपने सर्वर पर अपलोड नहीं करता।</p></details>
+    <details><summary>ZIP बनाने में कितना समय लगता है?</summary><p>समय फाइलों की संख्या, उनके आकार, चुने गए compression level और डिवाइस की क्षमता पर निर्भर करता है।</p></details>
+  </section>
+</article>
+<footer>© <span id="year"></span> Free Online ZIP File Maker · Simple tools for everyday work</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let entries = [], sortAsc = true;
+  const sizeText = n => n < 1024 ? n+' B' : n < 1048576 ? (n/1024).toFixed(1)+' KB' : n < 1073741824 ? (n/1048576).toFixed(2)+' MB' : (n/1073741824).toFixed(2)+' GB';
+  const cleanPath = p => p.replace(/\\/g,'/').replace(/^\/+/,'').split('/').filter(x=>x && x!=='..').join('/');
+  function addFiles(list){
+    for(const file of list){
+      const path=cleanPath(file.webkitRelativePath || file.name);
+      if(!path) continue;
+      const duplicate=entries.some(e=>e.path===path && e.file.size===file.size && e.file.lastModified===file.lastModified);
+      if(!duplicate) entries.push({file,path});
+    }
+    render();
+  }
+  function render(){
+    const total=entries.reduce((n,e)=>n+e.file.size,0);
+    $('count').textContent=entries.length ? `${entries.length} file(s) · ${sizeText(total)}` : 'अभी कोई फाइल नहीं चुनी गई';
+    const query=$('searchFiles').value.trim().toLowerCase();
+    const visible=entries.map((e,i)=>({...e,index:i})).filter(e=>e.path.toLowerCase().includes(query));
+    const list=$('fileList');list.replaceChildren();
+    if(!visible.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=entries.length?'कोई matching file नहीं मिली।':'आपकी चुनी हुई फाइलें यहाँ दिखाई देंगी।';list.append(empty);return;}
+    visible.forEach(e=>{
+      const row=document.createElement('div');row.className='file';
+      const icon=document.createElement('div');icon.className='fileicon';icon.textContent='📄';
+      const info=document.createElement('div');info.className='fileinfo';
+      const name=document.createElement('div');name.className='filename';name.textContent=e.path;
+      const sub=document.createElement('div');sub.className='filesub';sub.textContent=sizeText(e.file.size);
+      const del=document.createElement('button');del.className='remove';del.type='button';del.textContent='×';del.setAttribute('aria-label','Remove '+e.path);
+      del.addEventListener('click',()=>{entries.splice(e.index,1);render();});
+      info.append(name,sub);row.append(icon,info,del);list.append(row);
+    });
+  }
+  $('chooseBtn').addEventListener('click',e=>{e.stopPropagation();$('fileInput').click();});
+  $('folderBtn').addEventListener('click',()=>$('folderInput').click());
+  $('fileInput').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
+  $('folderInput').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
+  $('clearBtn').addEventListener('click',()=>{entries=[];render();$('status').textContent='सभी फाइलें हटा दी गईं।';$('status').className='status';});
+  $('dedupeBtn').addEventListener('click',()=>{
+    const seen=new Set(),before=entries.length;
+    entries=entries.filter(e=>{const k=e.file.name+'|'+e.file.size+'|'+e.file.lastModified;if(seen.has(k))return false;seen.add(k);return true;});
+    render();$('status').textContent=`${before-entries.length} duplicate file(s) हटाई गईं।`;$('status').className='status';
+  });
+  $('searchFiles').addEventListener('input',render);
+  $('sortBtn').addEventListener('click',()=>{entries.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true,sensitivity:'base'})*(sortAsc?1:-1));sortAsc=!sortAsc;$('sortBtn').textContent=sortAsc?'Sort A–Z ↕':'Sort Z–A ↕';render();});
+  const zone=$('dropZone');
+  zone.addEventListener('click',e=>{if(e.target===zone||e.target.closest('h2,p,.drop-icon'))$('fileInput').click();});
+  zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileInput').click();}});
+  ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('drag');}));
+  zone.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+  $('makeBtn').addEventListener('click',async()=>{
+    if(!entries.length){$('status').textContent='पहले कम से कम एक फाइल चुनें।';return;}
+    if(typeof JSZip==='undefined'){$('status').textContent='ZIP लाइब्रेरी लोड नहीं हुई। इंटरनेट कनेक्शन जांचकर पेज रीफ्रेश करें।';return;}
+    const btn=$('makeBtn'),progress=$('progress'),bar=$('bar');
+    btn.disabled=true;btn.textContent='⏳ ZIP बनाई जा रही है...';progress.style.display='block';bar.style.width='0%';$('status').className='status';$('status').textContent='ZIP तैयार हो रही है...';
+    try{
+      const zip=new JSZip(),level=Number($('compression').value),flat=$('order').value==='flat',skip=$('skipEmpty').checked;
+      entries.forEach((e,i)=>{
+        if(skip && e.file.size===0)return;
+        let path=flat?e.file.name:e.path;
+        if(flat && zip.file(path))path=`${i+1}-${path}`;
+        zip.file(path,e.file);
+      });
+      const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level}},meta=>{
+        bar.style.width=meta.percent.toFixed(1)+'%';$('status').textContent='ZIP तैयार हो रही है: '+meta.percent.toFixed(0)+'%';
+      });
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      let name=($('zipName').value.trim()||'my-files').replace(/[\\/:*?"<>|]+/g,'-').replace(/\.zip$/i,'');
+      a.href=url;a.download=name+'.zip';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+      bar.style.width='100%';$('status').textContent='✓ आपकी ZIP फाइल डाउनलोड हो गई है।';$('status').className='status success';
+    }catch(err){console.error(err);$('status').textContent='ZIP नहीं बन पाई। कम फाइलों के साथ दोबारा कोशिश करें।';}
+    finally{btn.disabled=false;btn.textContent='⚡ Create & Download ZIP';}
+  });
+  $('year').textContent=new Date().getFullYear();
+})();
+</script>
+</body>
+</html>'''
+
+index_path=os.path.join(base,"index.html")
+with open(index_path,"w",encoding="utf-8") as f:f.write(html)
+
+embed='''<!-- Blogger Embed: replace the URL below with your GitHub Pages URL -->\n<iframe src="https://YOUR-USERNAME.github.io/zip-file-maker/" title="Free Online ZIP File Maker" loading="lazy" style="width:100%;height:1800px;border:0;border-radius:16px;max-width:100%;" allow="clipboard-write"></iframe>\n'''
+with open(os.path.join(base,"blogger-embed.html"),"w",encoding="utf-8") as f:f.write(embed)
+readme='''PRO ZIP FILE MAKER – BLOGGER PACKAGE\n\nIncluded:\n- index.html: Full responsive ZIP maker with search, sort, duplicate removal, compression options, folder upload and Hindi SEO article + FAQ.\n- blogger-embed.html: iframe code for embedding the hosted tool in Blogger.\n\nGitHub Pages:\n1. Extract this package.\n2. Create a PUBLIC repository named zip-file-maker.\n3. Upload index.html to the repository root and commit.\n4. Open Settings > Pages. Choose Deploy from a branch, branch main, folder /(root), then Save.\n5. Wait for deployment. Your URL will look like https://YOUR-USERNAME.github.io/zip-file-maker/.\n\nBlogger:\nPaste the URL into blogger-embed.html and add the iframe in a Blogger Page using HTML view.\n\nTechnical notes:\n- JSZip 3.10.1 is loaded from cdnjs, so an internet connection is needed to load the library.\n- ZIP creation is done in the visitor's browser; this page does not upload selected files to a server.\n- Very large archives can be limited by available device memory/browser capacity.\n- Add your real site URL as canonical URL in your SEO setup if you publish a standalone page. Avoid a blank canonical URL.\n'''
+with open(os.path.join(base,"README.txt"),"w",encoding="utf-8") as f:f.write(readme)
+
+zip_path="/mnt/data/pro-zip-file-maker-blogger.zip"
+with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
+    for n in ["index.html","blogger-embed.html","README.txt"]:
+        z.write(os.path.join(base,n),arcname=n)
+print("Created",zip_path,"HTML bytes",os.path.getsize(index_path),"ZIP bytes",os.path.getsize(zip_path))
